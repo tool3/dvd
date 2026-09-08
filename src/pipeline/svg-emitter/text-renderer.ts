@@ -28,6 +28,15 @@ const buildTspanClassAttr = (classes: string[]): string => {
   return filtered.length > 0 ? ` class="${filtered.join(' ')}"` : '';
 };
 
+// WebKit does not inherit `dominant-baseline` from a <text> into its <tspan>
+// children, so every tspan has to carry it itself. Without this, iOS Safari
+// lays each row out on the alphabetic baseline instead of the top edge: the
+// block rides ~0.97em too high and the first row overlaps the window frame.
+// A bare <text> is fine there, which is why the filmstrip preview looks right
+// on iOS and only the per-frame emit (this path) is wrong. Measured in WebKit
+// and Chromium — Chromium is unchanged to the pixel either way.
+const TSPAN_BASELINE = ' dominant-baseline="text-before-edge"';
+
 
 //#region Text Layer Rendering
 
@@ -120,13 +129,13 @@ export const renderTextLayer = (rows: SpanRow[], config: TextRendererConfig): st
             glyphSvgs.push(result.svg);
           } else {
             tspans.push(
-              `<tspan x="${fmt(charX)}"${classAttr}${fillAttr}>${escapeXml(forceTextPresentation(char))}</tspan>`
+              `<tspan x="${fmt(charX)}"${TSPAN_BASELINE}${classAttr}${fillAttr}>${escapeXml(forceTextPresentation(char))}</tspan>`
             );
           }
         });
       } else {
         tspans.push(
-          `<tspan x="${fmt(baseX)}"${classAttr}${fillAttr}>${escapeXml(forceTextPresentation(rawText))}</tspan>`
+          `<tspan x="${fmt(baseX)}"${TSPAN_BASELINE}${classAttr}${fillAttr}>${escapeXml(forceTextPresentation(rawText))}</tspan>`
         );
       }
     });
@@ -197,7 +206,7 @@ export const renderSimpleTextLayer = (
 
       const classAttr = buildTspanClassAttr(classes);
       tspans.push(
-        `<tspan x="${fmt(x)}"${classAttr}${fillAttr}>${escapeXml(forceTextPresentation(rawText))}</tspan>`
+        `<tspan x="${fmt(x)}"${TSPAN_BASELINE}${classAttr}${fillAttr}>${escapeXml(forceTextPresentation(rawText))}</tspan>`
       );
     });
 
