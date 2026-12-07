@@ -8,6 +8,7 @@ import { generateChrome, generateFooter } from './chrome';
 import type { EmitResult } from './index';
 import { renderTextLayer, type TextRendererConfig } from './text-renderer';
 import { normalizePadding, paddingHasAny } from '../../utils/padding';
+import { createGradientDef } from 'shellfie';
 
 
 //#region Gradient Helpers
@@ -15,34 +16,6 @@ import { normalizePadding, paddingHasAny } from '../../utils/padding';
 const isGradient = (value: unknown): value is Gradient => {
   return typeof value === 'object' && value !== null && (value as Gradient).type === 'gradient';
 };
-
-const getGradientCoords = (direction: 'horizontal' | 'vertical' | 'diagonal'): { x1: string; y1: string; x2: string; y2: string } => {
-  switch (direction) {
-    case 'horizontal':
-      return { x1: '0%', y1: '0%', x2: '100%', y2: '0%' };
-    case 'diagonal':
-      return { x1: '0%', y1: '0%', x2: '100%', y2: '100%' };
-    case 'vertical':
-    default:
-      return { x1: '0%', y1: '0%', x2: '0%', y2: '100%' };
-  }
-};
-
-const generateGradientDef = (gradient: Gradient, id: string): string => {
-  const direction = gradient.direction ?? 'vertical';
-  const { x1, y1, x2, y2 } = getGradientCoords(direction);
-
-  // Apply reverse if specified
-  const colors = gradient.reverse ? [...gradient.colors].reverse() : gradient.colors;
-
-  const stops = colors.map((color, i) => {
-    const offset = colors.length === 1 ? 50 : (i / (colors.length - 1)) * 100;
-    return `<stop offset="${offset}%" stop-color="${color}"/>`;
-  }).join('');
-
-  return `<linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${stops}</linearGradient>`;
-};
-
 
 //#region Types
 
@@ -146,7 +119,7 @@ export const emitAnimated = (
 
   // Add gradient definition if needed
   if (hasBackground && isGradient(options.background)) {
-    parts.push(generateGradientDef(options.background, 'bg-gradient'));
+    parts.push(createGradientDef(options.background, 'bg-gradient', { direction: 'vertical' }));
   }
 
   // Add watermark defs to root defs section

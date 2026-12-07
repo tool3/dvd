@@ -231,6 +231,9 @@ export class CDExecutor {
     // Watermark override
     if (opts.watermark !== undefined) this.context.watermark = opts.watermark;
 
+    // Effects override
+    if (opts.effects !== undefined) this.context.effects = opts.effects;
+
     // Seed override
     if (opts.seed !== undefined) this.context.seed = opts.seed;
 
@@ -415,6 +418,7 @@ const createContext = (options: CDExecutorOptions): ExecutorContext => {
     theme: typeof options.theme === 'object' ? options.theme : pipelineThemes.dark,
     promptPrefix: '\x1b[95m❯ \x1b[0m',
     seed: options.seed,
+    effects: options.effects,
     cursorBlink: true,
 
     clipboard: '',

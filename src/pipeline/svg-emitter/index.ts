@@ -10,6 +10,7 @@ import { renderCursor, renderSelection } from './cursor';
 import { renderTextLayer } from './text-renderer';
 import { emitAnimated as emitAnimatedImpl, type FrameData, type AnimatedSVGOptions } from './animated';
 import { emitFilmstrip, type FilmstripOptions } from './filmstrip';
+import { createGradientDef } from 'shellfie';
 
 
 //#region Gradient Helpers
@@ -17,55 +18,6 @@ import { emitFilmstrip, type FilmstripOptions } from './filmstrip';
 const isGradient = (value: unknown): value is Gradient => {
   return typeof value === 'object' && value !== null && (value as Gradient).type === 'gradient';
 };
-
-interface GradientOptions {
-  // Outer padding around the terminal window — used to keep the gradient
-  // centered on the terminal area rather than the whole canvas.
-  padStart?: number;
-  padEnd?: number;
-  totalWidth?: number;
-  totalHeight?: number;
-}
-
-const getGradientCoords = (direction: 'horizontal' | 'vertical' | 'diagonal'): { x1: string; y1: string; x2: string; y2: string } => {
-  switch (direction) {
-    case 'horizontal':
-      return { x1: '0%', y1: '0%', x2: '100%', y2: '0%' };
-    case 'diagonal':
-      return { x1: '0%', y1: '0%', x2: '100%', y2: '100%' };
-    case 'vertical':
-    default:
-      return { x1: '0%', y1: '0%', x2: '0%', y2: '100%' };
-  }
-};
-
-const generateGradientDef = (gradient: Gradient, id: string, options?: GradientOptions): string => {
-  const direction = gradient.direction ?? 'vertical';
-  const { x1, y1, x2, y2 } = getGradientCoords(direction);
-
-  // Calculate offset adjustment to center gradient on terminal window (excluding padding)
-  const padStart = options?.padStart ?? 0;
-  const padEnd = options?.padEnd ?? 0;
-  const totalSize = direction === 'horizontal'
-    ? (options?.totalWidth ?? 0)
-    : (options?.totalHeight ?? 0);
-
-  const startPercent = totalSize > 0 ? (padStart / totalSize) * 100 : 0;
-  const endPercent = totalSize > 0 ? 100 - (padEnd / totalSize) * 100 : 100;
-  const rangePercent = endPercent - startPercent;
-
-  // Apply reverse if specified
-  const colors = gradient.reverse ? [...gradient.colors].reverse() : gradient.colors;
-
-  const stops = colors.map((color, i) => {
-    const baseOffset = colors.length === 1 ? 50 : (i / (colors.length - 1)) * 100;
-    const adjustedOffset = startPercent + (baseOffset / 100) * rangePercent;
-    return `<stop offset="${adjustedOffset.toFixed(2)}%" stop-color="${color}"/>`;
-  }).join('');
-
-  return `<linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${stops}</linearGradient>`;
-};
-
 
 //#region Re-exports
 
@@ -140,11 +92,11 @@ export const emit = (
   if (hasBackground && isGradient(options.background)) {
     parts.push('<defs>');
     const direction = (options.background as Gradient).direction ?? 'vertical';
-    parts.push(generateGradientDef(options.background, 'bg-gradient', {
+    parts.push(createGradientDef(options.background, 'bg-gradient', {
+      direction: 'vertical',
       padStart: direction === 'horizontal' ? bgPad.left : bgPad.top,
       padEnd: direction === 'horizontal' ? bgPad.right : bgPad.bottom,
-      totalWidth,
-      totalHeight,
+      total: direction === 'horizontal' ? totalWidth : totalHeight,
     }));
     if (borderRadius > 0) {
       parts.push(

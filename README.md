@@ -549,6 +549,27 @@ Every option is optional.
 | `optimize` | `boolean` | `true` | SVGO post-pass |
 | `customGlyphs` | `boolean` | `true` | Box-drawing characters as geometric shapes |
 
+### Effects
+
+Post-processing for the finished SVG, powered by [vctrfx](https://github.com/tool3/vctrfx).
+Applied after the optimiser, and to video frames too, so an `.mp4` matches the SVG.
+
+| Option | Type | Default | |
+|---|---|---|---|
+| `effects` | `string \| EffectSpec[] \| { use, ...settings }` | - | Effect stack |
+
+```typescript
+await dvd(script, { effects: 'crt' });
+await dvd(script, { effects: 'scanlines(gap:3,opacity:.35) grain(amount:.4)' });
+await dvd(script, { effects: ['crt', { grain: { amount: 0.4 } }] });
+await dvd(script, { effects: { use: 'crt', seed: 'hero', animate: false } });
+```
+
+Effects apply left to right. Arguments go in parentheses as `key: value`; a dotted
+key reaches inside a preset, so `crt(scanlines.gap:3)` moves the scanline spacing
+and leaves the rest of the CRT recipe alone. `EFFECT_NAMES` and
+`EFFECT_PRESET_NAMES` list what is available.
+
 ### Callbacks
 
 | Option | Signature |
@@ -573,6 +594,7 @@ const result = await dvd(input, options);
 | `result.frames` | `TerminalFrame[]` | Per-frame SVG + terminal state |
 | `result.frameData` | `FrameData[]` | Raw row spans — the input to a custom emitter |
 | `result.emitter` | `EmitterOptions` | Fully resolved render options: auto-detected size, resolved theme, defaulted font metrics. Feed this back into `emit()` or `planVideo()` to re-render single frames identically |
+| `result.effects` | `EffectsInput \| undefined` | The effect stack this render used, after `Set Effects` and the `effects` option had their say. Pass it to `planVideo()` so a video gets the same treatment |
 
 ---
 
@@ -609,6 +631,7 @@ Settings usable as `Set <Name> <value>` inside a CD script string. Anything not 
 | Footer | `FooterHeight`, `FooterBackground`, `FooterBorder`, `FooterBorderColor`, `FooterBorderWidth` |
 | Cursor | `CursorStyle`, `CursorColor`, `CursorBlink` |
 | Background | `Background`, `BackgroundPadding`, `BackgroundRadius` |
+| Effects | `Effects` |
 | Timing | `TypingSpeed`, `AnimationSpeed`, `PlaybackSpeed`, `LoopStyle`, `LoopPause`, `FadeDuration`, `RewindSpeed` |
 | Shell | `Shell`, `WorkingDirectory` (`$PWD` or an absolute path) |
 

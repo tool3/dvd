@@ -18,6 +18,8 @@ import { emit } from './pipeline/svg-emitter';
 import type { EmitterOptions, Gradient, Theme } from './types';
 import type { Seed } from './utils/seed';
 import { parseGradient } from 'shellfie';
+import { applyEffects } from 'vctrfx';
+import type { EffectsInput } from 'vctrfx';
 
 const normalizeBackground = (
   value: string | Gradient | undefined,
@@ -108,6 +110,17 @@ export interface DVDOptions {
   // Output
   optimize?: boolean;
   customGlyphs?: boolean;
+  /**
+   * Post-processing effects applied to the finished SVG, powered by vctrfx.
+   * Overrides a `Set Effects` line in the script, the way every other option
+   * does.
+   *
+   * @example 'crt'
+   * @example 'scanlines(gap:3,opacity:.35) grain(amount:.4)'
+   * @example ['crt', { grain: { amount: 0.4 } }]
+   * @example { use: 'crt', seed: 'hero', animate: false }
+   */
+  effects?: EffectsInput;
 
   // Callbacks
   onFrame?: (frame: TerminalFrame) => void;
@@ -129,6 +142,12 @@ export interface DVDResult {
    * rules by hand and drift out of sync with the animation.
    */
   emitter: EmitterOptions;
+  /**
+   * The effect stack this render actually used, after a `Set Effects` line
+   * in the script had its say. The video path plans its frames separately
+   * from the SVG, so it needs this to stay in step with what you just saw.
+   */
+  effects?: EffectsInput;
 }
 
 
@@ -297,6 +316,10 @@ const dvdFromRawOutput = async (input: RawInput, options: DVDOptions): Promise<D
     svg = optimizeSvg(svg);
   }
 
+  // Effects run after the optimiser on purpose: it doesn't know about the
+  // filter chains and <defs> vctrfx injects and can prune them as unused.
+  svg = applyEffects(svg, options.effects);
+
   const frames: TerminalFrame[] = frameData.map((fd) => ({
     timestamp: fd.timestamp,
     svg: '',
@@ -347,7 +370,7 @@ const dvdFromRawOutput = async (input: RawInput, options: DVDOptions): Promise<D
   };
 
   const metadata = getAnimationMetadata(frames);
-  return { svg, frames, frameData, metadata, emitter };
+  return { svg, frames, frameData, metadata, emitter, effects: options.effects };
 };
 
 
@@ -487,6 +510,10 @@ const dvdFromScript = async (input: DVDInput, options: DVDOptions): Promise<DVDR
     svg = optimizeSvg(svg);
   }
 
+  // Effects run after the optimiser on purpose: it doesn't know about the
+  // filter chains and <defs> vctrfx injects and can prune them as unused.
+  svg = applyEffects(svg, executor.getContext().effects);
+
   const metadata = getAnimationMetadata(frames);
   const frameData = executor.getFrameData();
   const ctx = executor.getContext();
@@ -530,7 +557,7 @@ const dvdFromScript = async (input: DVDInput, options: DVDOptions): Promise<DVDR
 
   await executor.cleanup();
 
-  return { svg, frames, frameData, metadata, emitter };
+  return { svg, frames, frameData, metadata, emitter, effects: ctx.effects };
 };
 
 

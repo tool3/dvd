@@ -2,18 +2,22 @@
   "name": "dvdrw",
   "version": "1.4.1",
   "description": "Create beautiful animated SVGs from terminal recordings",
-  "main": "dist/cjs/index.js",
-  "module": "dist/esm/index.js",
-  "types": "dist/types/index.d.ts",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
+      "browser": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.browser.js"
+      },
       "import": {
-        "types": "./dist/types/index.d.ts",
-        "default": "./dist/esm/index.js"
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
       },
       "require": {
-        "types": "./dist/types/index.d.ts",
-        "default": "./dist/cjs/index.js"
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
       }
     }
   },
@@ -22,12 +26,10 @@
     "url": "https://github.com/tool3/dvd"
   },
   "scripts": {
-    "build": "npm run build:esm && npm run build:cjs",
-    "build:esm": "tsc -p tsconfig.esm.json",
-    "build:cjs": "tsc -p tsconfig.cjs.json",
+    "build": "tsdown",
     "test": "vitest run",
     "test:watch": "vitest",
-    "clean": "rm -rf dist"
+    "typecheck": "tsc"
   },
   "keywords": [
     "terminal",
@@ -41,12 +43,21 @@
   "license": "MIT",
   "dependencies": {
     "dvdrw": "^1.0.5",
-    "shellfie": "^2.2.0"
+    "grfti": "^0.5.0",
+    "shellfie": "^2.5.0",
+    "vctrfx": "^0.10.1"
   },
   "devDependencies": {
     "@types/node": "^25.5.0",
     "ts-node": "^10.9.2",
-    "typescript": "^5.4.0",
+    "tsdown": "^0.23.0",
+    "typescript": "^7.0.2",
     "vitest": "^2.0.0"
-  }
+  },
+  "type": "module",
+  "files": [
+    "./dist"
+  ],
+  "sideEffects": false,
+  "browser": "./dist/index.browser.js"
 }

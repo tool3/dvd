@@ -53,6 +53,10 @@ export type {
 import dvd from './api';
 export type { DVDInput, DVDOptions, DVDResult, RawInput, ScriptInput } from './api';
 
+// Post-processing effects
+export { applyEffects, effectNames, resolveEffects, EFFECT_NAMES, PRESET_NAMES as EFFECT_PRESET_NAMES } from 'vctrfx';
+export type { Effect, EffectsConfig, EffectsInput, EffectsList, EffectSpec } from 'vctrfx';
+
 // Executor
 export { CDExecutor } from './executor/cd-executor';
 export type { CDExecutorOptions, ExecutorContext, TerminalFrame, TerminalState } from './executor/types';

@@ -3,6 +3,8 @@
 import type { EmitterOptions } from '../types';
 import type { FrameData } from '../pipeline/svg-emitter';
 import { emit } from '../pipeline/svg-emitter';
+import { applyEffects } from 'vctrfx';
+import type { EffectsInput } from 'vctrfx';
 
 
 //#region Overview
@@ -169,6 +171,11 @@ export interface VideoPlanOptions {
   quality?: VideoQuality;
   /** Explicit supersampling factor, overriding the tier's `scale`. */
   scale?: number;
+  /**
+   * Post-processing effects, applied to every frame so the video matches
+   * the SVG it came from.
+   */
+  effects?: EffectsInput;
 }
 
 export interface VideoFrame {
@@ -405,7 +412,10 @@ export const planVideo = (
         activeCursor: frame.activeCursor ?? false,
       },
     );
-    return svg;
+    // `animate: false` for the same reason the cursor stops blinking above:
+    // an effect's own SMIL would be sampled at one instant per still, and
+    // at the same instant in every one of them.
+    return applyEffects(svg, options.effects, { animate: false });
   };
 
   // Measure the canvas from a real emitted frame rather than trusting the

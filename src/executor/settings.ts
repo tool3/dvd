@@ -48,6 +48,9 @@ export const applySetting = (ctx: ExecutorContext, key: string, value: string): 
     Seed: () => {
       ctx.seed = parseEscapes(value);
     },
+    Effects: () => {
+      ctx.effects = value;
+    },
     Watermark: () => {
       setWatermarkContent(ctx, parseEscapes(value));
     },

@@ -1,5 +1,6 @@
 //#region Imports
 
+import type { EffectsInput } from 'vctrfx';
 import type { GridState, Theme, SpanRow, Gradient } from '../types';
 import type { FrameData } from '../pipeline/svg-emitter';
 import type { Seed } from '../utils/seed';
@@ -66,6 +67,7 @@ export interface CDExecutorOptions {
   background?: string | Gradient;
   backgroundPadding?: number | string;
   backgroundRadius?: number;
+  effects?: EffectsInput;
   onFrame?: (frame: TerminalFrame) => void;
   onProgress?: (current: number, total: number, description?: string) => void;
 }
@@ -97,6 +99,7 @@ export interface ExecutorContext {
   promptPrefix: string;
   seed?: Seed;
   watermark?: string | WatermarkConfig;
+  effects?: EffectsInput;
   cursorBlink: boolean;
 
   selectionStart?: number;
