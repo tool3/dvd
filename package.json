@@ -1,6 +1,6 @@
 {
   "name": "dvdrw",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "description": "Create beautiful animated SVGs from terminal recordings",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
