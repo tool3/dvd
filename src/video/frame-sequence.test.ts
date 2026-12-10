@@ -456,4 +456,44 @@ describe('planVideo', () => {
     expect(svg).not.toContain('@keyframes blink');
     expect(svg).toContain('.cursor { opacity: 1; }');
   });
+
+  it('preserves leading spaces, which rasterizers ignore the CSS for', () => {
+    const plan = planVideo([frameAt(0, '      indented')], { emitter: emitter() });
+    expect(plan.render(0)).toMatch(/^<svg xml:space="preserve"/);
+  });
+
+  it('keeps reusing rasters when no effect is asked to animate', () => {
+    const plan = planVideo([frameAt(0, 'a'), frameAt(900, 'b')], {
+      emitter: emitter(),
+      fps: 2,
+      effects: ['vhs'],
+    });
+    const frames = [...plan.frames()];
+    expect(frames.map((f) => f.repeatsPrevious)).toEqual([false, true, false]);
+  });
+
+  it('moves animated effects through time instead of freezing them', () => {
+    const plan = planVideo([frameAt(0, 'a')], {
+      emitter: emitter(),
+      fps: 10,
+      pauseAtEnd: 500,
+      effects: ['vhs(animate: true)'],
+    });
+    const frames = [...plan.frames()];
+    expect(frames.length).toBeGreaterThan(3);
+    expect(frames.every((f) => !f.repeatsPrevious)).toBe(true);
+    expect(new Set(frames.map((f) => f.svg)).size).toBe(frames.length);
+    frames.forEach((f) => {
+      expect(f.svg).not.toContain('<animate');
+      expect(f.svg).not.toContain('@keyframes');
+      expect(f.svg).toBe(plan.render(f.index));
+    });
+  });
+
+  it('renders animated effects at each frame\'s own timestamp', () => {
+    const effects = ['grain(animate: true, speed: 4)'];
+    const plan = planVideo([frameAt(0, 'a'), frameAt(1000, 'b')], { emitter: emitter(), fps: 4, effects });
+    const seeds = [...plan.frames()].map((f) => f.svg.match(/<feTurbulence[^>]*seed="(\d+)"/)?.[1]);
+    expect(new Set(seeds).size).toBeGreaterThan(1);
+  });
 });

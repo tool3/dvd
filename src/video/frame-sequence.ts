@@ -186,9 +186,10 @@ export interface VideoFrame {
   /** Which `FrameData` entry this output frame shows. */
   sourceIndex: number;
   /**
-   * True when this frame shows the same source frame as the one before it.
-   * Encoders can reuse the previous raster instead of re-rendering — with
-   * 50ms-per-character typing resampled to 30fps, most frames repeat.
+   * True when this frame is identical to the one before it: same source
+   * frame and no animated effects. Encoders can reuse the previous raster
+   * instead of re-rendering — with 50ms-per-character typing resampled to
+   * 30fps, most frames repeat.
    */
   repeatsPrevious: boolean;
   /** Standalone static SVG for this frame. */
@@ -259,6 +260,10 @@ const toEven = (n: number): number => {
  * not an upscaled bitmap — and every downstream stage keeps working
  * unchanged because it already measures the frame it is handed.
  */
+// resvg ignores the emitter's CSS `white-space:pre`, so without the XML attribute leading spaces collapse in every rasterized frame.
+const preserveWhitespace = (svg: string): string =>
+  svg.replace(/<svg\b/, '<svg xml:space="preserve"');
+
 const resizeSvgRoot = (
   svg: string,
   width: number,
@@ -400,7 +405,7 @@ export const planVideo = (
     timeline.push(...pass);
   }
 
-  const renderSource = (sourceIndex: number): string => {
+  const emitSource = (sourceIndex: number): string => {
     const frame = frameData[sourceIndex];
     const { svg } = emit(
       frame.rows,
@@ -412,16 +417,31 @@ export const planVideo = (
         activeCursor: frame.activeCursor ?? false,
       },
     );
-    // `animate: false` for the same reason the cursor stops blinking above:
-    // an effect's own SMIL would be sampled at one instant per still, and
-    // at the same instant in every one of them.
-    return applyEffects(svg, options.effects, { animate: false });
+    return preserveWhitespace(svg);
   };
+
+  // `animate: false` for the same reason the cursor stops blinking above:
+  // an effect's own SMIL would be sampled at one instant per still, and
+  // at the same instant in every one of them.
+  const stillEffects = (svg: string): string =>
+    applyEffects(svg, options.effects, { animate: false });
+
+  const effectsAt = (svg: string, index: number): string =>
+    applyEffects(svg, options.effects, { animate: false, time: (index * frameMs) / 1000 });
+
+  const renderSource = (sourceIndex: number): string => stillEffects(emitSource(sourceIndex));
+
+  const probeSource = emitSource(timeline[0]);
+
+  // Only effects asked to animate change output with `animate`, so comparing both renders reveals motion.
+  const effectsMove =
+    options.effects !== undefined &&
+    applyEffects(probeSource, options.effects, { animate: true }) !== stillEffects(probeSource);
 
   // Measure the canvas from a real emitted frame rather than trusting the
   // requested size. Cached, so this probe is not extra work — it's the
   // first frame everybody renders anyway.
-  const rawProbe = renderSource(timeline[0]);
+  const rawProbe = effectsMove ? effectsAt(probeSource, 0) : stillEffects(probeSource);
   const measured = measureSvg(rawProbe);
   if (!measured) {
     throw new Error('Could not determine the emitted frame size for video encoding.');
@@ -443,6 +463,16 @@ export const planVideo = (
 
   const probeSvg = sized(rawProbe);
 
+  // Hot-path cache (mutation is the point): moving effects re-render every output frame, but consecutive frames mostly share one emitted source.
+  const lastEmitted = { sourceIndex: timeline[0], svg: probeSource };
+  const emitted = (sourceIndex: number): string => {
+    if (lastEmitted.sourceIndex !== sourceIndex) {
+      lastEmitted.sourceIndex = sourceIndex;
+      lastEmitted.svg = emitSource(sourceIndex);
+    }
+    return lastEmitted.svg;
+  };
+
   const render = (index: number): string => {
     const sourceIndex = timeline[index];
     if (sourceIndex === undefined) {
@@ -450,6 +480,7 @@ export const planVideo = (
         `Frame ${index} is out of range (sequence has ${timeline.length} frames)`,
       );
     }
+    if (effectsMove) return index === 0 ? probeSvg : sized(effectsAt(emitted(sourceIndex), index));
     return sourceIndex === timeline[0]
       ? probeSvg
       : sized(renderSource(sourceIndex));
@@ -458,7 +489,7 @@ export const planVideo = (
   function* frames(): Generator<VideoFrame> {
     let lastSvg = '';
     for (let i = 0; i < timeline.length; i++) {
-      const repeatsPrevious = i > 0 && timeline[i] === timeline[i - 1];
+      const repeatsPrevious = !effectsMove && i > 0 && timeline[i] === timeline[i - 1];
       // Only pay for `emit()` when the content actually changed. Typing at
       // 50ms/char resampled to 30fps repeats most frames, so this is the
       // difference between one emit per frame and one per visible change.

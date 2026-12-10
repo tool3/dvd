@@ -45,14 +45,14 @@
     "dvdrw": "^1.0.5",
     "grfti": "^0.5.0",
     "shellfie": "^2.5.0",
-    "vctrfx": "^0.10.1"
+    "vctrfx": "^0.11.0"
   },
   "devDependencies": {
     "@types/node": "^25.5.0",
     "ts-node": "^10.9.2",
     "tsdown": "^0.23.0",
     "typescript": "^7.0.2",
-    "vitest": "^2.0.0"
+    "vitest": "^5.1.2"
   },
   "type": "module",
   "files": [
